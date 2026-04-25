@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+        nodejs 'node18'
+    }
+
     environment {
         REPO_URL = "https://github.com/rajeshtutta/Flipkart-clone.git"
         BRANCH = "main"
@@ -15,39 +19,28 @@ pipeline {
             }
         }
 
-        stage('Verify Project Structure') {
+        stage('Check Project Structure') {
             steps {
-                sh '''
-                echo "Listing repository structure..."
-                ls -R
-                '''
+                sh 'ls -R'
             }
         }
 
         stage('Install Backend Dependencies') {
             steps {
-                dir('Flipkart-clone/flipkart-auth/backend') {
-                    sh '''
-                    echo "Installing Node.js dependencies..."
-                    npm install
-                    '''
+                dir('backend') {
+                    sh 'npm install'
                 }
             }
         }
 
-        stage('Prepare Artifact Directory') {
+        stage('Prepare Artifact') {
             steps {
-                dir('Flipkart-clone/flipkart-auth/backend') {
+                dir('backend') {
                     sh '''
-                    echo "Creating artifact folder..."
-
                     rm -rf artifact
-                    mkdir -p artifact
+                    mkdir artifact
 
-                    # Copy backend source code only
                     cp -r controllers routes *.js package.json db.js artifact/ || true
-
-                    echo "Files copied to artifact folder"
                     '''
                 }
             }
@@ -55,18 +48,17 @@ pipeline {
 
         stage('Create TAR Artifact') {
             steps {
-                dir('Flipkart-clone/flipkart-auth/backend') {
+                dir('backend') {
                     sh '''
                     tar -czvf ${ARTIFACT_NAME}.tar.gz artifact
-                    echo "Artifact created successfully"
                     '''
                 }
             }
         }
 
-        stage('Archive Artifact in Jenkins') {
+        stage('Archive Artifact') {
             steps {
-                dir('Flipkart-clone/flipkart-auth/backend') {
+                dir('backend') {
                     archiveArtifacts artifacts: "${ARTIFACT_NAME}.tar.gz", fingerprint: true
                 }
             }
@@ -75,10 +67,10 @@ pipeline {
 
     post {
         success {
-            echo "✅ Artifact build completed successfully!"
+            echo "✅ Artifact created successfully"
         }
         failure {
-            echo "❌ Build failed. Check logs!"
+            echo "❌ Build failed"
         }
     }
 }
